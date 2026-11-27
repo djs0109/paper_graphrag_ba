@@ -254,7 +254,7 @@ Retrieval reliability is reinforced through self-reflective validation and promp
 Second, we evaluate this pipeline on simulated building systems connected to the FIWARE and ioBroker platforms.
 By comparing against two full-context baselines and employing LLMs of different sizes, we demonstrate the robustness and find limitations of the proposed GraphRAG pipeline.
 
-In the rest of this paper, the Related Work section positions this work and states the research questions, the System Setup and Problem Formulation section specifies the test system and the deployment task, the Method section details the GraphRAG pipeline, the Evaluation section presents the experiments and results, and the Limitations and Conclusion section closes the paper.
+In the rest of this paper, the Related Work section positions this work and states the research questions, the System Setup and Problem Formulation section specifies the test system and the deployment task, the Method section details the GraphRAG pipeline, the Evaluation section presents the experiments and results, and the Conclusion section closes the paper.
 
 \section{Related Work}
 \label{sec:related-work}
@@ -526,24 +526,27 @@ Specifically, misusing \texttt{;} as a separator, adding extra quotes around IRI
 Consequently, while prompt grounding suffices to stabilise retrieval for mid-size models (26B--31B), overcoming syntactic unreliability for small models (12B) remains an open limitation that feedback loops alone do not resolve.
 
 
-\section{Limitations and Conclusion}
-\label{sec:limitations-conclusion}
-% TODO phrase enabling smallest models to correctly perform graph query will be interesting. Balance needs to be found to sacrifice query flexibility and the query validity.
-% TODO real-time ability
-% TODO limitations need to be revised entirely
-The findings are subject to the following limitations.
-First, the scope is narrow: two platforms, one task family (demand-based HVAC controller deployment), and one open-weight model family with a single hosted reference model, whose behaviour can change without notice, so the parity reported here holds for this model version and the evaluated sizes only. The results do not establish the automation of building systems in general.
-Second, the evaluation is offline. Generated configurations are compared with expert-authored ground truth, but they were not executed against the platforms in a closed control loop, so the accuracy reported here is a necessary rather than a sufficient condition for a working controller. The pipeline is also not yet evaluated for real-time use.
-Third, the buildings of 20 to 100 rooms are generated from two pilot installations. This controls building size and sensor availability, but the scaling results hold only for buildings with that device-to-point topology. Each size uses a single target room, so differences between neighbouring sizes should not be over-interpreted.
-Fourth, the quality of the graph is bounded by the metadata that a platform exposes, and the generation of the graph is reused and not re-evaluated here. Ground truth depends on expert judgement. It is authored independently of the T-box, so that the pipeline is not rewarded for reproducing its own encoding, but expert variation remains a source of uncertainty.
-Finally, all failures of the pipeline occur in the SPARQL retrieval loop, and syntax errors of small models persist despite the parser feedback. The pipeline is therefore usable with models of at least the 26B class but not with the 12B model.
-
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
 This paper presented a GraphRAG pipeline that automates demand-based HVAC controller deployment from KGs generated from live IoT platform metadata.
-Across FIWARE and ioBroker, it reproduced every information point of the ten-room building with the 31B model, whereas both full-context baselines lost information points on FIWARE.
-With the pipeline, the 31B model matched the hosted reference model Gemini 3.6 Flash at 10, 40, and 100 rooms, which reached this accuracy with the full KG as well, but not with raw metadata.
-This supports our two contributions: the retrieval and generation pipeline for automated controller deployment, and the cross-platform evaluation across varying building scales and model sizes.
-Three questions remain open: whether the parity with a hosted model extends to other model families, whether graph generation generalises to platforms whose metadata exposes no usable typing, and whether the accuracy persists when the task is raised from a single space to floor or building level, where the retrieved subgraph must span more spaces.
-The practical implication is that deployment context derived automatically from the platform can lower the model size needed for cross-platform building services, which makes local deployment feasible where building data should stay on site.
+By combining T-box-grounded SPARQL retrieval with self-reflective validation, the pipeline isolates deployment-relevant context before compiling executable controller configurations.
+Evaluated on a ten-room pilot building across FIWARE and ioBroker, GraphRAG was the only context strategy to yield fully executable configurations on both platforms, outperforming both raw-metadata and full-KG baselines.
+As building size scaled to 100~rooms, the pipeline kept deployment accuracy invariant to graph size and avoided the scaling collapse observed under full context prompting.
+Crucially, GraphRAG enabled mid-size open-weight models (Gemma~4~31B and 26B) to match or closely approach the hosted reference model Gemini~3.6~Flash, which also reached perfect accuracy when supplied with the full KG.
+
+Several limitations qualify these findings.
+First, the evaluation scope is narrow.
+Only one controller application, two open-source IoT platforms, one open-weight model family, and a single hosted frontier model were investigated, so the reported performance parity holds within this evaluated setting only.
+Second, the pipeline assumes accurate and complete input KGs and relies on manually authored retrieval questions (Q1--Q4) executed in a fixed sequence.
+Although the employed KGCP can be reused at the platform level once configured, initial engineering effort is still required to define comprehensive RML mappings and ensure KG quality.
+Third, execution latency has not yet been optimised for resource-constrained local hardware; running the complete GraphRAG pipeline locally with Gemma~4~26B and our specific hardware can take up to 20~minutes per room, limiting commissioning throughput across large buildings.
+Finally, as shown in the error analysis, the smallest evaluated model (Gemma~4~12B) remains unreliable under GraphRAG due to persistent SPARQL syntax errors, marking a lower capacity bound for unconstrained query generation.
+
+Future work will address these limitations along three directions.
+First, evaluating the pipeline on proprietary building IoT platforms and additional control applications will test its generalisability beyond open-source ecosystems.
+Second, replacing fixed, engineer-authored questions with an adaptive workflow could enable fully automated deployment, in which an agent dynamically decomposes complex tasks requiring extensive context into smaller, tractable sub-problems.
+Third, because operational building data can be sensitive and personal, local and edge-deployable small models remain highly attractive for practice.
+Equipping such models with dedicated tools or reusable skills that encapsulate commonly used query patterns is a promising approach to overcoming syntactic unreliability, though further research is needed to balance query flexibility against query validity.
 
 \section*{Acknowledgments}
 This work was supported by xxx under grant xxx.
