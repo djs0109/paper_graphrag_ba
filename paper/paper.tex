@@ -332,7 +332,7 @@ Each stage is described in the following subsections.
 %A knowledge graph construction pipeline (KGCP) has been proposed in our previous work \citep{duSemiautomatedKnowledgeGraph2026a}, which generates KGs from heterogeneous IoT platforms.
 A knowledge graph construction pipeline (KGCP) has been proposed by \citet{duSemiautomatedKnowledgeGraph2026a} to generate KGs from heterogeneous IoT platforms, where RDF Mapping Language (RML) documents are semi-automatically defined for specific platforms and used to transform the raw platform metadata into KGs.
 This paper reuses the KGCP for the two target platforms, FIWARE and ioBroker.
-Besides the existing functions, we further extend the KGCP with a post-processing module to add information about the platform-specific API syntax to the generated KGs by traversing all endpoint nodes and matching them with the corresponding API syntax in the platform specification (swagger or OpenAPI document).
+Besides the existing functions, we append a post-processing module to the KGCP output to add information about the platform-specific API syntax to the generated KGs by traversing all endpoint nodes and matching them with the corresponding API syntax in the platform specification (swagger or OpenAPI document).
 
 Metadata of both platforms are mapped onto the common T-box shown in Figure~\ref{fig:t-box-building-http}, which fixes the vocabulary available to the retrieval stage.
 It is organised in three blocks, covering devices and spaces, data points and commands, and platform-specific API information.
