@@ -226,11 +226,11 @@ It preserves accuracy at scale, enabling local mid-size models (Gemma 4) to matc
 Room-level controllers such as demand-based heating, ventilation, and air conditioning (HVAC) control can make better use of sensors and actuators that are already installed in a building.
 In IoT-enabled buildings, these devices are exposed through platforms such as FIWARE or ioBroker, each with its own data model, naming conventions, and interface syntax.
 A controller developed for one platform must therefore be re-engineered for every deployment: an engineer identifies the relevant data points of each room, checks whether they support the control strategy, and binds them to the platform interfaces.
-This cross-platform interoperability problem keeps deployment effort proportional to the number of rooms and platforms.
+This cross-platform interoperability problem prevents deployment from scaling in practice across large buildings and heterogeneous platforms.
 
-Two developments make automating this step feasible.
+Two technologies make automating this step feasible.
 Semantic web technologies can lift heterogeneous platform metadata into knowledge graphs (KGs) with a shared vocabulary, and large language models (LLMs) can interpret such graphs and produce structured output.
-Combining the two is not trivial, because supplying an LLM with the raw metadata or the entire KG loses deployment-relevant details as buildings grow.
+Combining the two is not trivial, because supplying an LLM with raw metadata or the entire KG causes it to lose focus on deployment-relevant details as buildings grow \citep{liu2024lost}.
 We therefore investigate whether GraphRAG, in which the LLM retrieves from a generated KG only the context needed for one target space, can make controller deployment platform-agnostic.
 Figure~\ref{fig:abstract} contrasts the manual, platform-specific deployment with the proposed pipeline.
 
@@ -243,13 +243,19 @@ Figure~\ref{fig:abstract} contrasts the manual, platform-specific deployment wit
 \end{figure}
 % \nointerlineskip
 
-Specifically, we make two contributions.
+In this paper, we investigate two research questions:
+\begin{itemize}[noitemsep,topsep=3pt]
+\item \textbf{RQ1:} Does retrieval over a generated KG improve the accuracy of building controller deployment across IoT platforms compared with full-context prompting?
+\item \textbf{RQ2:} How does this effect change with building size and model capacity?
+\end{itemize}
+
+To answer these questions, we make two contributions.
 First, we tailor GraphRAG into an automated controller deployment pipeline for building systems, in which an LLM retrieves task-relevant context by generating SPARQL queries.
 Retrieval reliability is reinforced through self-reflective validation and prompt rules for vocabulary and IRI grounding, while a separate generation step compiles the retrieved context into an executable controller configuration.
 Second, we evaluate this pipeline on simulated building systems connected to the FIWARE and ioBroker platforms.
-By comparing against two full-context baselines and employing LLMs of different sizes, we demonstrate the robustness and find limitations of the proposed GraphRAG pipeline.
+By comparing against two full-context baselines across increasing building sizes and LLMs of different capacities, we demonstrate the robustness and find limitations of the proposed GraphRAG pipeline.
 
-In the rest of this paper, the Related Work section positions this work and states the research questions, the System Setup and Problem Formulation section specifies the test system and the deployment task, the Method section details the GraphRAG pipeline, the Evaluation section presents the experiments and results, and the Conclusion section closes the paper.
+In the rest of this paper, the Related Work section positions this work, the System Setup and Problem Formulation section specifies the test system and the deployment task, the Method section details the GraphRAG pipeline, the Evaluation section presents the experiments and results, and the Conclusion section closes the paper.
 
 \section{Related Work}
 \label{sec:related-work}
@@ -258,42 +264,51 @@ Deployment and commissioning are the labour-intensive part of building system de
 \citet{fierro2020shepherding} attribute this to lifecycle fragmentation, which forces a usable model to be rebuilt at each stage.
 IoT platforms add a further layer of heterogeneity.
 FIWARE provides standard-based components and the NGSI-LD context model \citep{bauer2022fiware}, whereas open-source home-automation platforms, compared by \citet{setz2021comparison}, expose operator-defined object trees without a shared standard.
-This strand documents the cost of manual deployment, but it offers no technical method that derives a deployable configuration from the live state of a platform.
+This strand documents the cost of manual deployment, but it offers no technical method that derives a deployable configuration from the live state and the metadata of a platform.
 
 \subsection{Semantic models and portable building applications}
 In recent years, ontologies like Brick~\citep{balaji2018brick} and RealEstateCore~\citep{hammar2019realestatecore} provide the vocabulary to describe spaces, devices, and points independently of vendors.
-For specific applications like controller, the Control Description Language of OpenBuildingControl \citep{wetter2022openbuildingcontrol} makes control strategies portable as specifications.
+For specific applications such as building controllers, the Control Description Language of OpenBuildingControl \citep{wetter2022openbuildingcontrol} makes control strategies portable as specifications.
 These approaches assume that a curated semantic model exists, that an expert writes the query for each application, and that points are bound through external references such as BACnet or time-series identifiers~\citep{pereiraSemanticsdrivenFrameworkEnable2025}.
-The potentials to unlock fully automated deployment over an IoT platform remains unexplored; neither the ontologies nor existing tools consider the interface syntax by which a data point can be read or written.
+The potential to unlock fully automated deployment over an IoT platform remains unexplored; neither the ontologies nor existing tools consider the interface syntax by which a data point can be read or written.
 
 \subsection{GraphRAG and knowledge-graph-grounded LLMs}
 Retrieval-augmented generation (RAG) conditions an LLM on evidence retrieved from an external store \citep{lewis2020retrieval}, which works well when the required knowledge sits in self-contained text passages.
 Engineering metadata rarely has this form, and supplying all metadata in the prompt is unreliable as well, since LLM accuracy drops when relevant information is buried in long inputs \citep{liu2024lost}.
 GraphRAG retrieves over a graph instead of text chunks \citep{edge2024local}; \citet{peng2025graphragsurvey} organise the field into graph-based indexing, graph-guided retrieval, and graph-enhanced generation, the stages along which the pipeline of this paper is described.
 
-In the building and IoT domain, GraphRAG has so far served mainly as an information-access layer.
-LLMs translate natural-language requests into graph queries \citep{iranmaneshLLMassistedGraphRAGInformation2025}, retrieve $k$-hop subgraphs as context for SQL generation in operation and maintenance \citep{liLargeLanguageModelbased2025}, map user intents to action planning in smart homes \citep{jeongOnDeviceIntentReasoning2025}, and answer multi-constraint questions over a graph built from the documentation of an IoT platform \citep{yu2025graphragiot}.
-Their outputs are answers, queries, or plans, which a human or another system still has to turn into a working configuration.
-With $k$-hop expansion, moreover, a small $k$ misses platform-specific interface nodes that lie several relations away from the anchor entity, whereas a large $k$ pulls in irrelevant neighbourhoods and inflates the context.
-Works that move towards automation enforce structured LLM outputs for actions in building systems without a graph \citep{lyuLLMpoweredAgentOccupantcentric2026}, ground an agentic LLM in a simplified building semantic layer for thermal simulation \citep{peng2026grounding}, or combine keyword, vector, and subgraph retrieval to configure network optimisation problems \citep{wenHybridRAGBasedLLMAgents2026}; they rely on customised graphs or other information sources.
+In the building and IoT domain, GraphRAG has so far served primarily as an information-access layer rather than an automation mechanism.
+Existing approaches use LLMs to translate natural-language requests into graph queries~\citep{iranmaneshLLMassistedGraphRAGInformation2025} or to answer multi-constraint questions over graphs constructed from IoT platform documentation~\citep{yu2025graphragiot}.
+Others retrieve $k$-hop subgraphs as context for SQL generation in building operation and maintenance~\citep{liLargeLanguageModelbased2025}, or map user intents to high-level action planning in smart homes~\citep{jeongOnDeviceIntentReasoning2025}.
+Across these works, however, the output remains an answer, query, or abstract plan that a human engineer or downstream system must still turn into an executable configuration.
+Moreover, fixed $k$-hop expansion introduces a structural trade-off for platform integration: a small $k$ misses platform-specific interface nodes located several relations away from the anchor entity, whereas a large $k$ pulls in irrelevant neighbourhoods and inflates the prompt context.
 
-In summary, no reviewed work generates the semantic model from a live, non-standardised platform, lets the LLM formulate the task-specific queries, and retrieves the platform binding required to actuate, so that the output is an executable controller configuration.
+A smaller body of work moves closer to automated execution, yet still falls short of cross-platform capability.
+In the building domain, recent studies enforce structured LLM outputs for system actions without a graph~\citep{lyuLLMpoweredAgentOccupantcentric2026}, or ground an agentic LLM in a simplified semantic layer for thermal simulation~\citep{peng2026grounding}.
+In another domain, hybrid retrieval combining keyword, vector, and subgraph search has been used to configure network optimisation problems~\citep{wenHybridRAGBasedLLMAgents2026}.
+Crucially, these approaches either omit graph-based retrieval or rely on customised graphs and external information sources.
+As a result, none provide a platform-agnostic pipeline that retrieves deployment context from KGs to produce executable configurations for services such as building controllers.
+
+In summary, no reviewed work combines generating the semantic model from building IoT platforms, enabling the LLM to formulate task-specific queries, and retrieving the platform bindings required for sensing and actuation to produce an executable controller configuration.
 This paper addresses this gap.
-
-\subsection{Research questions}
-The evaluation addresses two questions.
-RQ1: Does retrieval over a generated KG improve the accuracy of building controller deployments across IoT platforms compared with full-context prompting? % E1 (10 rooms, Gemma 4 31B, Gemini 3.6 Flash)
-RQ2: How does this effect change with building size and model capacity? % E2 (10 to 100 rooms, Gemma 4 12B/26B/31B, Gemini 3.6 Flash)
 
 \section{System Setup and Problem Formulation}
 \label{sec:problem-formulation}
-The test system simulates a multi-room hotel building (scaled from 10 to 100~rooms) using AixLib~\cite{2023aixlib} and connects it to the IoT platforms via MQTT.
+The test system simulates a multi-room hotel building (scaled from 10 to 100~rooms) using AixLib \citep{2023aixlib} and connects it to the IoT platforms via MQTT.
 All rooms include heating, cooling, and ventilation actuators but vary in their available sensors (temperature, presence, and $\mathrm{CO_2}$).
 At the platform layer, the building is instantiated on two structurally distinct IoT platforms, FIWARE and ioBroker.
 The ten-room building is derived from pilot installations.
 For scalability evaluation, larger instances with 20, 40, 60, 80, and 100 rooms, are generated by the same instantiation procedure.
 
-The task is the deployment of a demand-based HVAC controller~\cite{duSemiautomatedKnowledgeGraph2026a}, which consists of function-oriented heating, cooling, and ventilation modules that can be combined according to available actuators and adaptively select their highest-priority control strategy depending on the discovered sensors.
+\begin{figure*}[ht]
+    \centering
+    \includegraphics[width=0.9\textwidth]{img/method/T-box-building-http}
+    \vspace{3pt}
+    \caption{Common T-box of the generated KGs, covering devices and spaces, data points and commands, and platform-specific API information. Dashed boxes denote literal values}
+    \label{fig:t-box-building-http}
+\end{figure*}
+
+The task is the deployment of a demand-based HVAC controller \citep{duSemiautomatedKnowledgeGraph2026a}, which consists of function-oriented heating, cooling, and ventilation modules that can be combined according to available actuators and adaptively select their highest-priority control strategy depending on the discovered sensors.
 For each building size the deployment task is evaluated room-wise, on a randomly picked target room.
 During this process, device availability and platform-specific communication mechanisms must be considered, conventionally by human experts.
 The growing number of rooms therefore increases the volume of metadata that has to be searched.
@@ -320,13 +335,6 @@ This paper reuses the KGCP for the two target platforms, FIWARE and ioBroker.
 Besides the existing functions, we further extend the KGCP with a post-processing module to add information about the platform-specific API syntax to the generated KGs by traversing all endpoint nodes and matching them with the corresponding API syntax in the platform specification (swagger or OpenAPI document).
 
 Metadata of both platforms are mapped onto the common T-box shown in Figure~\ref{fig:t-box-building-http}, which fixes the vocabulary available to the retrieval stage.
-\begin{figure*}[ht]
-    \centering
-    \includegraphics[width=0.9\textwidth]{img/method/T-box-building-http}
-    \vspace{3pt}
-    \caption{Common T-box of the generated KGs, covering devices and spaces, data points and commands, and platform-specific API information. Dashed boxes denote literal values}
-    \label{fig:t-box-building-http}
-\end{figure*}
 It is organised in three blocks, covering devices and spaces, data points and commands, and platform-specific API information.
 For the first two blocks, the classes and relations are drawn from Brick \citep{balaji2018brick} and RealEstateCore \citep{hammar2019realestatecore}, which provide point classes at the granularity of building automation and space and device relations, respectively.
 % TODO eventually explain why other ontologies are not used.
