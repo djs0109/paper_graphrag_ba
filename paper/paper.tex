@@ -46,6 +46,7 @@
 \usepackage{fancyhdr}
 \usepackage{soul} % for defining underline thickness
 \usepackage{hyperref}
+\usepackage{siunitx}
 
 % -------------------------------------------------------------------
 % Different font in captions
@@ -233,12 +234,14 @@ Combining the two is not trivial, because supplying an LLM with the raw metadata
 We therefore investigate whether GraphRAG, in which the LLM retrieves from a generated KG only the context needed for one target space, can make controller deployment platform-agnostic.
 Figure~\ref{fig:abstract} contrasts the manual, platform-specific deployment with the proposed pipeline.
 
+\vspace*{-6pt}
 \begin{figure}[ht]
     \centering
     \includegraphics[width=\linewidth]{img/abstract}
     \caption{Overview of the underlying problem and the proposed GraphRAG pipeline}
     \label{fig:abstract}
 \end{figure}
+% \nointerlineskip
 
 Specifically, we make two contributions.
 First, we tailor GraphRAG into an automated controller deployment pipeline for building systems, in which an LLM retrieves task-relevant context by generating SPARQL queries.
@@ -261,7 +264,7 @@ This strand documents the cost of manual deployment, but it offers no technical 
 In recent years, ontologies like Brick~\citep{balaji2018brick} and RealEstateCore~\citep{hammar2019realestatecore} provide the vocabulary to describe spaces, devices, and points independently of vendors.
 For specific applications like controller, the Control Description Language of OpenBuildingControl \citep{wetter2022openbuildingcontrol} makes control strategies portable as specifications.
 These approaches assume that a curated semantic model exists, that an expert writes the query for each application, and that points are bound through external references such as BACnet or time-series identifiers~\citep{pereiraSemanticsdrivenFrameworkEnable2025}.
-The potentials to unlock fully automated deployment over an IoT platform remains unexplored; neither the ontologies nor existing tools consider the interface syntax by which a datapoint can be read or written.
+The potentials to unlock fully automated deployment over an IoT platform remains unexplored; neither the ontologies nor existing tools consider the interface syntax by which a data point can be read or written.
 
 \subsection{GraphRAG and knowledge-graph-grounded LLMs}
 Retrieval-augmented generation (RAG) conditions an LLM on evidence retrieved from an external store \citep{lewis2020retrieval}, which works well when the required knowledge sits in self-contained text passages.
@@ -314,11 +317,9 @@ Each stage is described in the following subsections.
 %A knowledge graph construction pipeline (KGCP) has been proposed in our previous work \citep{duSemiautomatedKnowledgeGraph2026a}, which generates KGs from heterogeneous IoT platforms.
 A knowledge graph construction pipeline (KGCP) has been proposed by Du et al. \citep{duSemiautomatedKnowledgeGraph2026a} to generate KGs from heterogeneous IoT platforms, where RDF Mapping Language (RML) documents are semi-automatically defined for specific platforms and used to transform the raw platform metadata into KGs.
 This paper reuses the KGCP for the two target platforms, FIWARE and ioBroker.
-
 Besides the existing functions, we further extend the KGCP with a post-processing module to add information about the platform-specific API syntax to the generated KGs by traversing all endpoint nodes and matching them with the corresponding API syntax in the platform specification (swagger or OpenAPI document).
 
 Metadata of both platforms are mapped onto the common T-box shown in Figure~\ref{fig:t-box-building-http}, which fixes the vocabulary available to the retrieval stage.
-% TODO make it show in the previous page?
 \begin{figure*}[ht]
     \centering
     \includegraphics[width=0.9\textwidth]{img/method/T-box-building-http}
@@ -342,12 +343,14 @@ Three inputs enter the SPARQL generation prompt: the KG of the IoT-enabled build
 Extracting the T-box view per graph instead of taking it from the ontology offers the retrieval agent only vocabulary that the queried graph can satisfy.
 The prompt further fixes query constraints and rules, which prohibit syntax that bypasses the graph such as \texttt{VALUES}, require optional patterns where data may be absent, scope the context, and constrain the output format.
 Since the query is bounded by the task rather than by a hop radius, it reaches the API binding of a data point several relations away from the space without adding the irrelevant neighbourhood that a correspondingly large $k$ would pull in.
+\vspace*{-6pt}
 \begin{figure}[ht]
     \centering
     \includegraphics[width=0.9\linewidth]{img/method/graphrag_retrieval_validation_vertical}
     \caption{Prompt structures and workflow of the validation enhanced information retrieval.}
     \label{fig:graphrag_retrieval_validation_vertical}
 \end{figure}
+% \nointerlineskip
 
 As engineering input, a deployment request is decomposed into four requirement-oriented questions, which are answered in a defined order:
 \begin{itemize}[noitemsep,topsep=3pt]
@@ -381,22 +384,24 @@ To control API cost, the reference model is evaluated at 10, 40, and 100~rooms o
 To account for generation variance, every experimental configuration is repeated three times, and we report the mean across runs.
 
 Three conditions are defined in Table~\ref{tab:conditions}.
-The proposed pipline and the two baselines differ only in the context supplied to the generation stage.
+The proposed pipeline and the two baselines differ only in the context supplied to the generation stage.
 B1 supplies the raw platform metadata of the whole building, B2 supplies the generated KG of the whole building, and P supplies the subgraph retrieved by the validation-enhanced retrieval stage.
 All three conditions use the same deployment prompt, structured output schema, and decoding configuration so that differences in deployment accuracy are attributable solely to the supplied context.
 
-\begin{table}[t]
+\vspace*{3pt}
+\begin{table}[ht]
     \caption{Evaluation conditions, differing only in the context supplied to the identical deployment step.}
+    \vspace{3pt}
     \label{tab:conditions}
     \centering\footnotesize
     \setlength{\tabcolsep}{4pt}
     \begin{tabular}{@{}p{0.6cm}p{2cm}p{4.2cm}@{}}
         \toprule
-        ID & Condition                     & Context                                              \\
+        ID & Condition                     & Context                                                       \\
         \midrule
         B1 & Full-context, raw metadata    & Platform metadata of the whole building and API specification \\
-        B2 & Full-context, KG & Generated KG of the whole building                            \\
-        P  & GraphRAG          & Dedicated information retrieved from KG                       \\
+        B2 & Full-context, KG              & Generated KG of the whole building                            \\
+        P  & GraphRAG                      & Dedicated information retrieved from KG                       \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -406,14 +411,17 @@ At the data-point (DP) level, a configuration is reduced to the sensor roles bou
 At the information-point (IP) level, it is reduced to the fields that make each sensor and actuator binding executable: endpoint path, HTTP method, data format, each header, and the request body schema.
 Endpoints are compared by path only so that host and port placeholders do not affect grading, and documentation-only keys in a body schema are ignored.
 For both levels, precision and recall measure the correctness and completeness of the generated controller configurations.
+When correctly configured and executed on the simulated platform, the controller reduces annual energy consumption in the target room by \SI{138}{\kWh} (over \SI{18}{\percent}), whereas incomplete or malformed bindings prevent these savings from being realised.
 
 \subsection{Deployment accuracy on the ten-room building}
-% TODO need any energy efficiency relevant results? Maybe just short mention.
 Table~\ref{tab:base} reports Experiment~E1 on the ten-room building for Gemma~4~31B and Gemini~3.6~Flash, where all three runs of every condition completed on both platforms.
 At the data-point level, all three conditions achieve a precision and recall of 1.00 with both models, indicating that selecting the required sensor roles on a ten-room building is straightforward regardless of the context strategy.
 
-\begin{table}[t]
+
+\vspace*{3pt}
+\begin{table}[ht]
     \caption{Experiment~E1, ten-room building. Precision (P) and recall (R) at data-point (DP) and information-point (IP) level for Gemma~4~31B and Gemini~3.6~Flash (mean over three runs). Imperfect scores ($<1.00$) are underlined.}
+    \vspace{3pt}
     \label{tab:base}
     \centering\footnotesize
     \setlength{\tabcolsep}{2.5pt}
@@ -426,12 +434,12 @@ At the data-point level, all three conditions achieve a precision and recall of 
         Platform & ID & P    & R    & P                & R                & P    & R    & P                & R                \\
         \midrule
         FIWARE   & B1 & 1.00 & 1.00 & 1.00             & \underline{0.67} & 1.00 & 1.00 & 1.00             & \underline{0.67} \\
-        & B2 & 1.00 & 1.00 & 1.00             & \underline{0.67} & 1.00 & 1.00 & 1.00             & 1.00             \\
-        & P  & 1.00 & 1.00 & 1.00             & 1.00             & 1.00 & 1.00 & 1.00             & 1.00             \\
-        \midrule
-        ioBroker & B1 & 1.00 & 1.00 & \underline{0.90} & \underline{0.82} & 1.00 & 1.00 & \underline{0.94}  & \underline{0.87}  \\
-        & B2 & 1.00 & 1.00 & 1.00             & 1.00             & 1.00 & 1.00 & 1.00             & 1.00             \\
-        & P  & 1.00 & 1.00 & 1.00             & 1.00             & 1.00 & 1.00 & 1.00             & 1.00             \\
+                 & B2 & 1.00 & 1.00 & 1.00             & \underline{0.67} & 1.00 & 1.00 & 1.00             & 1.00             \\
+                 & P  & 1.00 & 1.00 & 1.00             & 1.00             & 1.00 & 1.00 & 1.00             & 1.00             \\
+        \addlinespace
+        ioBroker & B1 & 1.00 & 1.00 & \underline{0.90} & \underline{0.82} & 1.00 & 1.00 & \underline{0.94} & \underline{0.87} \\
+                 & B2 & 1.00 & 1.00 & 1.00             & 1.00             & 1.00 & 1.00 & 1.00             & 1.00             \\
+                 & P  & 1.00 & 1.00 & 1.00             & 1.00             & 1.00 & 1.00 & 1.00             & 1.00             \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -448,12 +456,14 @@ Figure~\ref{fig:visited_triples_10rooms} shows the share of KG triples visited d
 Every individual query inspects under 10\% of the KG, with Q1--Q3 each visiting at most 3.1\% and Q4 accounting for the largest share (4.8\%--9.9\%, higher on FIWARE than on ioBroker).
 Even summed across all four queries, only a small fraction of the full KG supplied in B2 is traversed (roughly 10\%--12\% in total, or less where queries overlap), which prevents critical protocol details such as tenancy headers from being lost in extraneous building context.
 
+\vspace*{-6pt}
 \begin{figure}[ht]
     \centering
     \includegraphics[width=0.9\linewidth]{img/evaluation/visited_triples_10rooms}
     \caption{Percentage of KG triples visited per retrieval query (Q1--Q4) on the ten-room building for Gemma~4~31B and Gemini~3.6~Flash on FIWARE and ioBroker.}
     \label{fig:visited_triples_10rooms}
 \end{figure}
+% \nointerlineskip %% use that to set padding below to 3pt
 
 In summary, answering RQ1, GraphRAG enables automated cross-platform controller deployment on the ten-room building.
 It is the only context strategy that yields fully executable configurations across both FIWARE and ioBroker.
