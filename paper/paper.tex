@@ -211,19 +211,11 @@
 \setul{2pt}{0.25pt}
 \section*{Abstract}
 
-% EC3 2027: abstract max. 100 words. Draft condensed version; previous abstract kept below as a comment.
-Building controllers such as demand-based HVAC control must still be re-engineered for each Internet of Things (IoT) platform, and supplying large language models (LLMs) with raw platform metadata or entire knowledge graphs (KGs) loses deployment-relevant information as buildings grow.
-We present a GraphRAG pipeline that retrieves deployment context from KGs generated from platform metadata and generates platform-specific controller configurations.
-Evaluated on FIWARE and ioBroker against expert-authored ground truth, the pipeline outperforms both full-context baselines and enables local mid-size Gemma4 models to match a larger model (Gemini).
-This provides a platform-agnostic path towards automated controller deployment.
-
-% Internet of Things (IoT) platforms are increasingly used to enhance building systems with real-time data and interaction capabilities.
-% However, the heterogeneity of existing IoT platforms and underlying building systems forces applications like demand-based HVAC control to be re-engineered for each deployment, which is commonly referred to as the cross-platform interoperability problem.
-% This paper presents a GraphRAG pipeline that automates controller deployment in IoT-enabled building systems using generated knowledge graphs (KGs).
-% The pipeline prompts a large language model (LLM) to retrieve deployment-relevant context from the graph and to generate a detailed controller configuration for a given target space for a specific IoT platform.
-% We validate the pipeline on two distinct IoT platforms, FIWARE and ioBroker, and compare it against two full-context LLM baselines supplied with raw metadata and with full KGs respectively.
-% Deployment accuracy is measured as precision and recall against expert-authored ground truth.
-% Results show that the GraphRAG pipeline outperforms both baselines, and it also enables local mid-size models (the Gemma4 family) to match the performance of a larger model (Gemini).
+Heterogeneity across building Internet of Things platforms forces applications like demand-based HVAC control to be re-engineered per deployment.
+We present a GraphRAG pipeline that automates cross-platform controller deployment from generated knowledge graphs (KGs).
+The pipeline prompts a large language model to retrieve deployment-relevant context via SPARQL queries and to generate executable configurations.
+Evaluated on FIWARE and ioBroker for buildings up to 100 rooms, GraphRAG outperforms full-context baselines (raw metadata and full KGs) in precision and recall against expert ground truth.
+It preserves accuracy at scale, enabling local mid-size models (Gemma 4) to match a larger model (Gemini).
 
 \vspace{0.5em}
 \noindent\textbf{Keywords:} GraphRAG; knowledge graph; building automation; IoT platforms; large language models
